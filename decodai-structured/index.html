@@ -1,0 +1,1125 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>DecodAI — Understand Every Line</title>
+  <link href="https://fonts.googleapis.com/css2?family=Share+Tech+Mono&family=Orbitron:wght@400;700;900&display=swap" rel="stylesheet"/>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --green:       #00ff41;
+      --green-dim:   #00ff4180;
+      --green-faint: #00ff4118;
+      --green-border:#00ff4128;
+      --bg:          #020d05;
+      --bg-panel:    #010a03;
+      --amber:       #ffcc00;
+      --red:         #ff4444;
+      --text-expl:   #aaffcc;
+      --font-mono:   'Share Tech Mono', monospace;
+      --font-display:'Orbitron', monospace;
+    }
+
+    body {
+      background: var(--bg);
+      color: var(--green);
+      font-family: var(--font-mono);
+      min-height: 100vh;
+    }
+
+    /* ── SCROLLBARS ── */
+    ::-webkit-scrollbar { width: 4px; }
+    ::-webkit-scrollbar-thumb { background: #00ff4133; }
+
+    /* ── LANDING ── */
+    #landing {
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 40px 20px;
+      position: relative;
+      overflow: hidden;
+    }
+
+    #matrix-canvas {
+      position: fixed;
+      inset: 0;
+      opacity: .07;
+      pointer-events: none;
+      z-index: 0;
+    }
+
+    .landing-inner {
+      position: relative;
+      z-index: 1;
+      text-align: center;
+      max-width: 700px;
+    }
+
+    .landing-logo {
+      font-family: var(--font-display);
+      font-size: clamp(36px, 8vw, 72px);
+      font-weight: 900;
+      letter-spacing: 8px;
+      color: var(--green);
+      margin-bottom: 8px;
+    }
+    .landing-logo em { color: #00cc33; font-style: normal; }
+
+    .landing-sub {
+      font-size: 13px;
+      color: var(--green-dim);
+      letter-spacing: 3px;
+      margin-bottom: 40px;
+    }
+
+    .feature-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 12px;
+      margin-bottom: 40px;
+    }
+
+    @media (max-width: 600px) {
+      .feature-grid { grid-template-columns: repeat(2, 1fr); }
+    }
+
+    .feature-card {
+      padding: 16px 12px;
+      border: 1px solid var(--green-border);
+      background: var(--green-faint);
+      text-align: left;
+      transition: all .2s;
+    }
+    .feature-card:hover {
+      border-color: #00ff4166;
+      background: #00ff4122;
+    }
+    .feature-icon { font-size: 20px; margin-bottom: 8px; }
+    .feature-title { font-size: 11px; letter-spacing: 1px; margin-bottom: 4px; }
+    .feature-desc { font-size: 10px; color: var(--green-dim); line-height: 1.5; }
+
+    .launch-btn {
+      font-family: var(--font-display);
+      font-size: 14px;
+      letter-spacing: 3px;
+      padding: 14px 40px;
+      border: 1px solid var(--green);
+      background: var(--green-faint);
+      color: var(--green);
+      cursor: pointer;
+      transition: all .2s;
+    }
+    .launch-btn:hover { background: #00ff4133; }
+
+    /* ── APP SHELL ── */
+    #app {
+      display: none;
+      flex-direction: column;
+      height: 100vh;
+    }
+
+    /* ── HEADER ── */
+    .hdr {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 10px 18px;
+      border-bottom: 1px solid var(--green-border);
+      background: var(--bg-panel);
+      flex-shrink: 0;
+    }
+    .hdr-logo { font-family: var(--font-display); font-size: 17px; font-weight: 900; letter-spacing: 4px; }
+    .hdr-logo em { color: #00cc33; font-style: normal; }
+    .hdr-sub { font-size: 9px; color: #00ff4150; letter-spacing: 2px; margin-top: 1px; }
+    .hdr-badges { display: flex; gap: 7px; align-items: center; }
+    .badge { font-size: 10px; padding: 2px 8px; border: 1px solid var(--green-border); color: #00ff4166; letter-spacing: 1px; }
+    .badge.connected { border-color: #00ff4166; color: var(--green); }
+
+    /* ── TABS ── */
+    .tabs {
+      display: flex;
+      background: var(--bg-panel);
+      border-bottom: 1px solid #00ff4120;
+      flex-shrink: 0;
+    }
+    .tab {
+      padding: 9px 18px;
+      font-size: 11px;
+      letter-spacing: 1.5px;
+      color: #00ff4150;
+      cursor: pointer;
+      border-bottom: 2px solid transparent;
+      transition: all .18s;
+      background: transparent;
+      border-top: none;
+      border-left: none;
+      border-right: none;
+      font-family: var(--font-mono);
+    }
+    .tab:hover { color: var(--green); background: var(--green-faint); }
+    .tab.on { color: var(--green); border-bottom-color: var(--green); background: #00ff410c; }
+
+    /* ── BODY ── */
+    .body {
+      display: flex;
+      flex: 1;
+      overflow: hidden;
+    }
+
+    /* ── LEFT PANEL ── */
+    .left {
+      width: 44%;
+      border-right: 1px solid #00ff4118;
+      display: flex;
+      flex-direction: column;
+      flex-shrink: 0;
+    }
+
+    .panel-hdr {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 7px 14px;
+      border-bottom: 1px solid #00ff4115;
+      background: var(--green-faint);
+      flex-shrink: 0;
+    }
+    .panel-title { font-size: 10px; letter-spacing: 2px; color: #00ff4170; }
+    .panel-label {
+      font-size: 10px;
+      padding: 2px 7px;
+      background: #00ff4115;
+      border: 1px solid #00ff4130;
+      color: var(--green);
+    }
+
+    #code-input {
+      flex: 1;
+      width: 100%;
+      background: var(--bg-panel);
+      color: var(--green);
+      border: none;
+      outline: none;
+      font-family: var(--font-mono);
+      font-size: 12px;
+      line-height: 1.8;
+      padding: 14px;
+      resize: none;
+      caret-color: var(--green);
+      min-height: 0;
+    }
+    #code-input::placeholder { color: #00ff4128; }
+
+    .input-actions {
+      padding: 9px 14px;
+      border-top: 1px solid #00ff4115;
+      display: flex;
+      gap: 7px;
+      flex-wrap: wrap;
+      background: var(--bg-panel);
+      flex-shrink: 0;
+    }
+
+    /* ── BUTTONS ── */
+    .btn {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      letter-spacing: 1px;
+      padding: 6px 12px;
+      border: 1px solid #00ff4150;
+      background: transparent;
+      color: var(--green);
+      cursor: pointer;
+      transition: all .15s;
+    }
+    .btn:hover { background: #00ff4118; border-color: var(--green); }
+    .btn:active { transform: scale(.97); }
+    .btn:disabled { opacity: .4; cursor: not-allowed; transform: none; }
+    .btn.primary { background: #00ff4118; border-color: var(--green); }
+    .btn.primary:hover { background: #00ff4130; }
+    .btn.amber { border-color: #ffcc0055; color: var(--amber); }
+    .btn.amber:hover { background: #ffcc0015; }
+    .btn.red { border-color: #ff444455; color: var(--red); }
+    .btn.red:hover { background: #ff000015; }
+
+    /* ── RIGHT PANEL ── */
+    .right {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      min-width: 0;
+      overflow: hidden;
+    }
+
+    /* ── STATS BAR ── */
+    .stats-bar {
+      display: flex;
+      gap: 14px;
+      flex-wrap: wrap;
+      padding: 6px 14px;
+      border-bottom: 1px solid #00ff4115;
+      background: var(--green-faint);
+      flex-shrink: 0;
+    }
+    .stat { display: flex; align-items: center; gap: 5px; font-size: 10px; }
+    .stat-l { color: #00ff4160; letter-spacing: 1px; }
+    .stat-v { color: var(--green); font-weight: bold; }
+    .cpx-bar { height: 4px; width: 65px; background: #00ff4115; overflow: hidden; }
+    .cpx-fill { height: 100%; background: var(--green); transition: width .5s; }
+
+    /* ── PANES ── */
+    .pane { display: none; flex: 1; flex-direction: column; overflow: hidden; }
+    .pane.active { display: flex; }
+
+    /* ── EXPLAIN PANE ── */
+    .blocks-area { flex: 1; overflow-y: auto; }
+
+    .block {
+      border-bottom: 1px solid #00ff410e;
+      padding: 12px 14px;
+      transition: background .12s;
+    }
+    .block:hover { background: #00ff4108; }
+    .block.is-bug { border-left: 3px solid var(--red); padding-left: 11px; background: #ff00000a; }
+
+    .block-header { display: flex; align-items: center; gap: 6px; margin-bottom: 7px; flex-wrap: wrap; }
+    .block-num { font-size: 10px; color: #00ff4150; min-width: 22px; }
+
+    .tag {
+      font-size: 10px;
+      padding: 1px 6px;
+      letter-spacing: 1px;
+    }
+    .tag-function  { background:#00ff4115;color:#00ff41;border:1px solid #00ff4130; }
+    .tag-logic     { background:#0088ff15;color:#55aaff;border:1px solid #0088ff30; }
+    .tag-import    { background:#ff880015;color:#ffaa55;border:1px solid #ff880030; }
+    .tag-variable  { background:#cc00ff15;color:#dd77ff;border:1px solid #cc00ff30; }
+    .tag-class     { background:#00ffff15;color:#55ffff;border:1px solid #00ffff30; }
+    .tag-loop      { background:#ff550015;color:#ff8855;border:1px solid #ff550030; }
+    .tag-bug       { background:#ff000015;color:#ff5555;border:1px solid #ff000030; }
+    .tag-refactor  { background:#ffcc0015;color:#ffcc00;border:1px solid #ffcc0030; }
+
+    .block-code {
+      font-size: 11px;
+      color: #00ff4180;
+      background: #00ff4108;
+      padding: 5px 9px;
+      margin-bottom: 6px;
+      overflow-x: auto;
+      white-space: pre;
+      max-height: 55px;
+    }
+    .block-expl { font-size: 12px; color: var(--text-expl); line-height: 1.55; }
+    .block-bug-desc { color: #ff7777; font-size: 12px; margin-top: 4px; }
+
+    .block-simplified {
+      font-size: 11px;
+      color: #00ff4160;
+      margin-top: 5px;
+      padding: 5px 9px;
+      border: 1px dashed #00ff4120;
+      display: none;
+    }
+    .block-simplified.show { display: block; }
+
+    .block-actions { display: flex; gap: 5px; margin-top: 8px; flex-wrap: wrap; }
+    .mini-btn {
+      font-family: var(--font-mono);
+      font-size: 10px;
+      padding: 2px 7px;
+      border: 1px solid #00ff4120;
+      background: transparent;
+      color: #00ff4180;
+      cursor: pointer;
+      letter-spacing: 1px;
+      transition: all .12s;
+    }
+    .mini-btn:hover { border-color: var(--green); color: var(--green); background: #00ff410e; }
+
+    /* ── CHAT ── */
+    .chat {
+      border-top: 1px solid #00ff4118;
+      display: flex;
+      flex-direction: column;
+      height: 190px;
+      flex-shrink: 0;
+    }
+    .chat-msgs {
+      flex: 1;
+      overflow-y: auto;
+      padding: 8px 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+    }
+    .msg { font-size: 11px; line-height: 1.5; }
+    .msg.u { color: #55ffaa; text-align: right; }
+    .msg.u::before { content: '> '; color: #00ff4150; }
+    .msg.a { color: var(--text-expl); }
+    .msg.a::before { content: '$ '; color: #00ff4150; }
+    .msg.s { color: #00ff4150; font-size: 10px; font-style: italic; }
+    .chat-row {
+      padding: 7px 14px;
+      border-top: 1px solid #00ff4115;
+      display: flex;
+      gap: 7px;
+      flex-shrink: 0;
+    }
+    .chat-input {
+      flex: 1;
+      background: var(--bg-panel);
+      border: 1px solid #00ff4120;
+      color: var(--green);
+      font-family: var(--font-mono);
+      font-size: 11px;
+      padding: 6px 9px;
+      outline: none;
+    }
+    .chat-input:focus { border-color: var(--green); }
+    .chat-input::placeholder { color: #00ff4128; }
+
+    /* ── DIFF PANE ── */
+    .diff-list { flex: 1; overflow-y: auto; padding: 14px; }
+    .diff-item { margin-bottom: 18px; border: 1px solid #00ff4118; }
+    .diff-title { padding: 8px 12px; background: var(--green-faint); border-bottom: 1px solid #00ff4118; font-size: 10px; color: var(--amber); letter-spacing: 1px; }
+    .diff-cols { display: grid; grid-template-columns: 1fr 1fr; }
+    .diff-col { padding: 10px 12px; }
+    .diff-col.old { border-right: 1px solid #00ff4115; background: #ff000008; }
+    .diff-col.new { background: var(--green-faint); }
+    .diff-col-hd { font-size: 10px; letter-spacing: 1px; margin-bottom: 6px; }
+    .diff-col.old .diff-col-hd { color: var(--red); }
+    .diff-col.new .diff-col-hd { color: var(--green); }
+    .diff-code { font-size: 11px; line-height: 1.7; white-space: pre-wrap; word-break: break-all; }
+    .diff-col.old .diff-code { color: #ff888888; text-decoration: line-through; }
+    .diff-col.new .diff-code { color: var(--text-expl); }
+    .diff-reason { padding: 7px 12px; border-top: 1px solid #00ff4115; font-size: 11px; color: #00ff4170; }
+    .diff-actions { padding: 6px 12px; border-top: 1px solid #00ff4115; }
+
+    /* ── QUIZ PANE ── */
+    .quiz-list { flex: 1; overflow-y: auto; padding: 14px; }
+    .quiz-q { font-size: 12px; color: var(--text-expl); margin-bottom: 11px; line-height: 1.6; }
+    .quiz-opts { display: flex; flex-direction: column; gap: 6px; margin-bottom: 14px; }
+    .quiz-opt {
+      padding: 9px 12px;
+      border: 1px solid #00ff4120;
+      color: #00ff4180;
+      background: transparent;
+      cursor: pointer;
+      font-family: var(--font-mono);
+      font-size: 11px;
+      text-align: left;
+      transition: all .12s;
+    }
+    .quiz-opt:hover:not(:disabled) { border-color: var(--green); color: var(--green); background: #00ff410e; }
+    .quiz-opt.correct { border-color: var(--green); color: var(--green); background: #00ff4115; }
+    .quiz-opt.wrong   { border-color: var(--red); color: #ff5555; background: #ff00001a; }
+    .quiz-fb { font-size: 11px; padding: 6px 10px; margin-bottom: 18px; }
+    .quiz-fb.pass { color: var(--green); background: #00ff4110; border: 1px solid #00ff4120; }
+    .quiz-fb.fail { color: #ff6666; background: #ff000010; border: 1px solid #ff333320; }
+
+    /* ── HISTORY PANE ── */
+    .hist-list { flex: 1; overflow-y: auto; padding: 12px; display: flex; flex-direction: column; gap: 7px; }
+    .hist-item { padding: 9px 11px; border: 1px solid #00ff4115; cursor: pointer; transition: all .12s; }
+    .hist-item:hover { border-color: #00ff4155; background: var(--green-faint); }
+    .hist-lang { font-size: 10px; color: #00ff4150; letter-spacing: 1px; margin-bottom: 3px; }
+    .hist-summary { font-size: 11px; color: #00ff4180; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .hist-time { font-size: 10px; color: #00ff4130; margin-top: 3px; }
+
+    /* ── EMPTY & LOADING ── */
+    .empty {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      min-height: 160px;
+      color: #00ff4130;
+      gap: 8px;
+      padding: 20px;
+    }
+    .empty-icon { font-size: 30px; }
+    .empty p { font-size: 11px; letter-spacing: 2px; text-align: center; }
+    .empty small { font-size: 10px; color: #00ff4220; letter-spacing: 1px; }
+
+    .skeleton { height: 11px; background: #00ff410e; margin-bottom: 8px; border-radius: 1px; animation: pulse 1s infinite; }
+    @keyframes pulse { 0%,100%{opacity:.2} 50%{opacity:.7} }
+
+    /* ── ERROR BOX ── */
+    .error-box {
+      margin: 14px;
+      padding: 13px;
+      background: #ff000010;
+      border: 1px solid #ff444430;
+      font-size: 11px;
+      color: #ff7777;
+      line-height: 1.6;
+    }
+
+    /* ── TOASTS ── */
+    #toast-wrap {
+      position: fixed;
+      bottom: 16px;
+      right: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      z-index: 999;
+      pointer-events: none;
+    }
+    .toast {
+      padding: 7px 14px;
+      font-size: 11px;
+      letter-spacing: 1px;
+      opacity: 0;
+      transform: translateY(20px);
+      transition: all .22s;
+    }
+    .toast.show { opacity: 1; transform: translateY(0); }
+    .toast.green { background: var(--green); color: #000; }
+    .toast.amber { background: var(--amber); color: #000; }
+    .toast.red   { background: var(--red);   color: #fff; }
+
+    /* ── SHARE MODAL ── */
+    #share-modal {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: #000b;
+      align-items: center;
+      justify-content: center;
+      z-index: 100;
+    }
+    #share-modal.show { display: flex; }
+    .modal-box { background: var(--bg-panel); border: 1px solid #00ff4155; padding: 20px; width: 340px; max-width: 90vw; }
+    .modal-title { font-family: var(--font-display); font-size: 12px; color: var(--green); margin-bottom: 12px; letter-spacing: 2px; }
+    .modal-sub { font-size: 10px; color: #00ff4160; margin-bottom: 9px; letter-spacing: 1px; }
+    .share-input { width: 100%; background: #00ff4110; border: 1px solid #00ff4130; color: #00ff4180; font-family: var(--font-mono); font-size: 10px; padding: 7px 9px; margin-bottom: 10px; outline: none; }
+    .modal-actions { display: flex; gap: 7px; justify-content: flex-end; }
+  </style>
+</head>
+<body>
+
+<canvas id="matrix-canvas"></canvas>
+<div id="toast-wrap"></div>
+
+<!-- ═══════════════════════════════ LANDING ═══════════════════════════════ -->
+<div id="landing">
+  <div class="landing-inner">
+    <div class="landing-logo">DECOD<em>AI</em></div>
+    <div class="landing-sub">// UNDERSTAND EVERY LINE OF CODE YOU DIDN'T WRITE</div>
+
+    <div class="feature-grid">
+      <div class="feature-card">
+        <div class="feature-icon">▶</div>
+        <div class="feature-title">LINE-BY-LINE</div>
+        <div class="feature-desc">Every block explained in plain English</div>
+      </div>
+      <div class="feature-card">
+        <div class="feature-icon">⬡</div>
+        <div class="feature-title">DIFF VIEWER</div>
+        <div class="feature-desc">Before vs after refactor comparison</div>
+      </div>
+      <div class="feature-card">
+        <div class="feature-icon">⚠</div>
+        <div class="feature-title">BUG RADAR</div>
+        <div class="feature-desc">Flags issues before they break prod</div>
+      </div>
+      <div class="feature-card">
+        <div class="feature-icon">?</div>
+        <div class="feature-title">QUIZ MODE</div>
+        <div class="feature-desc">Test your understanding after decode</div>
+      </div>
+      <div class="feature-card">
+        <div class="feature-icon">$</div>
+        <div class="feature-title">CHAT MODE</div>
+        <div class="feature-desc">Ask follow-up questions about any code</div>
+      </div>
+      <div class="feature-card">
+        <div class="feature-icon">⬇</div>
+        <div class="feature-title">EXPORT</div>
+        <div class="feature-desc">Download a full HTML report</div>
+      </div>
+    </div>
+
+    <button class="launch-btn" onclick="enterApp()">▶ LAUNCH DECODAI</button>
+    <div style="margin-top:14px;font-size:10px;color:#00ff4140;letter-spacing:1px">Powered by Claude AI · Runs locally on your machine</div>
+  </div>
+</div>
+
+<!-- ════════════════════════════════ APP ════════════════════════════════ -->
+<div id="app">
+
+  <!-- HEADER -->
+  <div class="hdr">
+    <div>
+      <div class="hdr-logo">DECOD<em>AI</em> <span style="font-size:11px;color:#00ff4150;font-family:'Share Tech Mono',monospace;letter-spacing:2px">v3</span></div>
+      <div class="hdr-sub">// UNDERSTAND THE CODE YOU DIDN'T WRITE</div>
+    </div>
+    <div class="hdr-badges">
+      <span class="badge" id="server-badge">⬤ CONNECTING...</span>
+      <span class="badge" id="lang-badge">LANG: AUTO</span>
+      <button class="btn" style="font-size:10px;padding:3px 9px" onclick="goHome()">HOME</button>
+    </div>
+  </div>
+
+  <!-- TABS -->
+  <div class="tabs">
+    <button class="tab on" id="t-explain"  onclick="switchTab('explain')">EXPLAIN</button>
+    <button class="tab"    id="t-diff"     onclick="switchTab('diff')">DIFF</button>
+    <button class="tab"    id="t-quiz"     onclick="switchTab('quiz')">QUIZ</button>
+    <button class="tab"    id="t-history"  onclick="switchTab('history')">HISTORY</button>
+  </div>
+
+  <!-- BODY -->
+  <div class="body">
+
+    <!-- LEFT: Code Input -->
+    <div class="left">
+      <div class="panel-hdr">
+        <span class="panel-title">// PASTE OR UPLOAD CODE</span>
+        <span class="panel-label" id="lang-label">AUTO DETECT</span>
+      </div>
+      <textarea id="code-input" placeholder="// Paste your AI-generated code here...
+// DecodAI will explain every block.
+
+function greet(name) {
+  return 'Hello, ' + name;
+}"></textarea>
+      <div class="input-actions">
+        <button class="btn primary" id="decode-btn" onclick="runDecode()">▶ DECODE</button>
+        <label class="btn" style="cursor:pointer">
+          ⬆ UPLOAD
+          <input type="file" id="file-input" accept=".py,.js,.ts,.cpp,.c,.java,.go,.rs,.rb,.php,.cs,.html,.css,.jsx,.tsx,.vue" style="display:none" onchange="loadFile(event)">
+        </label>
+        <button class="btn amber" id="export-btn" onclick="exportReport()" disabled>⬇ EXPORT</button>
+        <button class="btn" id="copy-btn" onclick="copyExplanation()" disabled>⊕ COPY</button>
+        <button class="btn" id="share-btn" onclick="openShare()" disabled>⬡ SHARE</button>
+        <button class="btn red" onclick="clearAll()">✕ CLEAR</button>
+      </div>
+    </div>
+
+    <!-- RIGHT: Output -->
+    <div class="right">
+
+      <!-- Stats Bar -->
+      <div class="stats-bar" id="stats-bar" style="display:none">
+        <div class="stat"><span class="stat-l">BLOCKS:</span><span class="stat-v" id="s-blocks">0</span></div>
+        <div class="stat"><span class="stat-l">LANG:</span><span class="stat-v" id="s-lang">-</span></div>
+        <div class="stat"><span class="stat-l">COMPLEXITY:</span><span class="stat-v" id="s-cpx">-</span></div>
+        <div class="stat"><div class="cpx-bar"><div class="cpx-fill" id="cpx-fill" style="width:0%"></div></div></div>
+        <div class="stat"><span class="stat-l">BUGS:</span><span class="stat-v" id="s-bugs" style="color:#ff5555">0</span></div>
+      </div>
+
+      <!-- EXPLAIN PANE -->
+      <div class="pane active" id="pane-explain">
+        <div class="blocks-area" id="blocks-area">
+          <div class="empty">
+            <div class="empty-icon">⌨</div>
+            <p>PASTE CODE &amp; HIT DECODE</p>
+            <small>SUPPORTS ALL MAJOR LANGUAGES</small>
+          </div>
+        </div>
+        <div class="chat">
+          <div class="panel-hdr"><span class="panel-title">// ASK ABOUT YOUR CODE</span></div>
+          <div class="chat-msgs" id="chat-msgs">
+            <div class="msg s">DecodAI ready. Decode some code, then ask questions.</div>
+          </div>
+          <div class="chat-row">
+            <input class="chat-input" id="chat-input" placeholder="Ask anything about the code..." onkeydown="if(event.key==='Enter')doChat()">
+            <button class="btn" onclick="doChat()">SEND</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- DIFF PANE -->
+      <div class="pane" id="pane-diff">
+        <div class="panel-hdr"><span class="panel-title">// BEFORE vs AFTER — REFACTOR DIFF</span></div>
+        <div class="diff-list" id="diff-list">
+          <div class="empty"><div class="empty-icon">⬡</div><p>DECODE CODE FIRST</p><small>DIFF APPEARS HERE</small></div>
+        </div>
+      </div>
+
+      <!-- QUIZ PANE -->
+      <div class="pane" id="pane-quiz">
+        <div class="panel-hdr"><span class="panel-title">// TEST YOUR UNDERSTANDING</span></div>
+        <div class="quiz-list" id="quiz-list">
+          <div class="empty"><div class="empty-icon">?</div><p>DECODE CODE FIRST</p><small>QUIZ APPEARS HERE</small></div>
+        </div>
+      </div>
+
+      <!-- HISTORY PANE -->
+      <div class="pane" id="pane-history">
+        <div class="panel-hdr"><span class="panel-title">// SESSION HISTORY</span></div>
+        <div class="hist-list" id="hist-list">
+          <div class="empty"><div class="empty-icon">⏱</div><p>NO HISTORY YET</p></div>
+        </div>
+      </div>
+
+    </div>
+  </div>
+</div>
+
+<!-- SHARE MODAL -->
+<div id="share-modal">
+  <div class="modal-box">
+    <div class="modal-title">// SHARE EXPLANATION</div>
+    <div class="modal-sub">SHAREABLE LINK:</div>
+    <input class="share-input" id="share-url" readonly>
+    <div class="modal-actions">
+      <button class="btn" onclick="copyShareUrl()">⊕ COPY LINK</button>
+      <button class="btn red" onclick="document.getElementById('share-modal').classList.remove('show')">✕ CLOSE</button>
+    </div>
+  </div>
+</div>
+
+<script>
+// ── CONFIG ────────────────────────────────────────────────────────────────────
+const API = 'http://localhost:3000';
+
+// ── STATE ─────────────────────────────────────────────────────────────────────
+const S = { code: '', lang: 'Unknown', data: null, history: [], expanded: {} };
+
+// ── MATRIX BACKGROUND ─────────────────────────────────────────────────────────
+(function initMatrix() {
+  const canvas = document.getElementById('matrix-canvas');
+  const ctx = canvas.getContext('2d');
+  const CHARS = '01アイウエオABCDEF<>{}[]=>;';
+  let drops = [];
+
+  function resize() {
+    canvas.width = window.innerWidth;
+    canvas.height = window.innerHeight;
+    drops = Array(Math.floor(canvas.width / 18)).fill(1);
+  }
+
+  function draw() {
+    ctx.fillStyle = 'rgba(0,0,0,0.05)';
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
+    ctx.fillStyle = '#00ff41';
+    ctx.font = '13px Share Tech Mono';
+    drops.forEach((y, i) => {
+      ctx.fillText(CHARS[Math.floor(Math.random() * CHARS.length)], i * 18, y * 18);
+      if (y * 18 > canvas.height && Math.random() > 0.975) drops[i] = 0;
+      drops[i]++;
+    });
+  }
+
+  resize();
+  window.addEventListener('resize', resize);
+  setInterval(draw, 60);
+})();
+
+// ── HEALTH CHECK ──────────────────────────────────────────────────────────────
+async function checkServer() {
+  const badge = document.getElementById('server-badge');
+  try {
+    const r = await fetch(`${API}/health`);
+    if (r.ok) {
+      badge.textContent = '⬤ SERVER ONLINE';
+      badge.classList.add('connected');
+    } else {
+      throw new Error();
+    }
+  } catch {
+    badge.textContent = '⬤ SERVER OFFLINE';
+    badge.style.color = '#ff5555';
+    badge.style.borderColor = '#ff555533';
+  }
+}
+
+// ── NAVIGATION ────────────────────────────────────────────────────────────────
+function enterApp() {
+  document.getElementById('landing').style.display = 'none';
+  document.getElementById('app').style.display = 'flex';
+  checkServer();
+}
+
+function goHome() {
+  document.getElementById('app').style.display = 'none';
+  document.getElementById('landing').style.display = 'flex';
+}
+
+function switchTab(tab) {
+  ['explain', 'diff', 'quiz', 'history'].forEach(t => {
+    document.getElementById('pane-' + t).classList.toggle('active', t === tab);
+    document.getElementById('t-' + t).classList.toggle('on', t === tab);
+  });
+}
+
+// ── DECODE ────────────────────────────────────────────────────────────────────
+async function runDecode() {
+  const code = document.getElementById('code-input').value.trim();
+  if (!code) { showToast('Paste some code first', 'amber'); return; }
+
+  S.code = code;
+  switchTab('explain');
+  setLoadingState(true);
+
+  try {
+    const res = await fetch(`${API}/api/decode`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ code })
+    });
+
+    const json = await res.json();
+
+    if (!res.ok) {
+      throw new Error(json.error || 'Server error ' + res.status);
+    }
+
+    const d = json.data;
+    S.data = d;
+    S.lang = d.language || 'Unknown';
+    S.expanded = {};
+
+    // Update stats
+    document.getElementById('lang-label').textContent = S.lang.toUpperCase();
+    document.getElementById('lang-badge').textContent = 'LANG: ' + S.lang.toUpperCase();
+    document.getElementById('s-blocks').textContent = d.blocks.length;
+    document.getElementById('s-lang').textContent = S.lang.toUpperCase();
+    document.getElementById('s-cpx').textContent = d.complexity || '-';
+    document.getElementById('s-bugs').textContent = d.bug_count || 0;
+    const pct = Math.min(100, Math.max(0, parseInt(d.complexity_pct) || 0));
+    const fill = document.getElementById('cpx-fill');
+    fill.style.width = pct + '%';
+    fill.style.background = pct < 40 ? '#00ff41' : pct < 70 ? '#ffcc00' : '#ff4444';
+    document.getElementById('stats-bar').style.display = 'flex';
+
+    renderBlocks(d.blocks || []);
+    renderDiff(d.diffs || []);
+    renderQuiz(d.quiz || []);
+    addHistory(code, S.lang, d.summary || '');
+
+    document.getElementById('export-btn').disabled = false;
+    document.getElementById('copy-btn').disabled = false;
+    document.getElementById('share-btn').disabled = false;
+
+    addMsg('s', `Decoded ${d.blocks.length} blocks in ${S.lang}.${d.bug_count ? ' ' + d.bug_count + ' bug(s) found.' : ' No bugs.'}`);
+    showToast('Decode complete!', 'green');
+
+  } catch (e) {
+    document.getElementById('blocks-area').innerHTML =
+      `<div class="error-box">
+        <strong>ERROR:</strong> ${esc(e.message)}<br><br>
+        Make sure your backend is running:<br>
+        <code style="color:#00ff41">npm start</code> in your <code style="color:#00ff41">files</code> folder.
+       </div>`;
+    showToast('Decode failed', 'red');
+  } finally {
+    setLoadingState(false);
+  }
+}
+
+function setLoadingState(loading) {
+  const btn = document.getElementById('decode-btn');
+  btn.disabled = loading;
+  btn.textContent = loading ? 'DECODING...' : '▶ DECODE';
+
+  if (loading) {
+    document.getElementById('blocks-area').innerHTML =
+      `<div style="padding:14px">
+        ${[70,55,80,45,65].map(w =>
+          `<div class="skeleton" style="width:${w}%"></div>`
+        ).join('')}
+       </div>`;
+    document.getElementById('stats-bar').style.display = 'none';
+  }
+}
+
+// ── RENDER BLOCKS ─────────────────────────────────────────────────────────────
+function renderBlocks(blocks) {
+  const area = document.getElementById('blocks-area');
+  if (!blocks.length) {
+    area.innerHTML = '<div class="empty"><p>NO BLOCKS RETURNED</p></div>';
+    return;
+  }
+  area.innerHTML = '';
+  blocks.forEach(b => {
+    const div = document.createElement('div');
+    div.className = 'block' + (b.is_bug ? ' is-bug' : '');
+
+    const typeTag = `<span class="tag tag-${b.type || 'function'}">${(b.type || 'code').toUpperCase()}</span>`;
+    const bugTag  = b.is_bug ? `<span class="tag tag-bug">BUG</span>` : '';
+
+    div.innerHTML = `
+      <div class="block-header">
+        <span class="block-num">#${String(b.id).padStart(2, '0')}</span>
+        ${typeTag}${bugTag}
+      </div>
+      <div class="block-code">${esc((b.code || '').slice(0, 120))}</div>
+      <div class="block-expl">${esc(b.explanation || '')}</div>
+      ${b.is_bug && b.bug_desc ? `<div class="block-bug-desc">⚠ ${esc(b.bug_desc)}</div>` : ''}
+      <div class="block-simplified" id="simp-${b.id}">${esc(b.simplified || '')}</div>
+      <div class="block-actions">
+        <button class="mini-btn" onclick="toggleSimp('${b.id}')">⬇ SIMPLIFY</button>
+        <button class="mini-btn" onclick="copyText(${JSON.stringify(b.explanation || '')})">⊕ COPY</button>
+        ${b.is_bug ? `<button class="mini-btn" onclick="askFix(${JSON.stringify(b.bug_desc || b.explanation || '')})">✎ ASK FIX</button>` : ''}
+      </div>`;
+    area.appendChild(div);
+  });
+}
+
+function toggleSimp(id) {
+  document.getElementById('simp-' + id)?.classList.toggle('show');
+}
+
+// ── RENDER DIFF ───────────────────────────────────────────────────────────────
+function renderDiff(diffs) {
+  const list = document.getElementById('diff-list');
+  if (!diffs.length) {
+    list.innerHTML = '<div class="empty"><div class="empty-icon">✓</div><p>NO REFACTORS NEEDED</p><small>CODE LOOKS CLEAN</small></div>';
+    return;
+  }
+  list.innerHTML = '';
+  diffs.forEach((d, i) => {
+    const el = document.createElement('div');
+    el.className = 'diff-item';
+    el.innerHTML = `
+      <div class="diff-title">↑ ${esc(d.title || 'IMPROVEMENT ' + (i + 1))}</div>
+      <div class="diff-cols">
+        <div class="diff-col old">
+          <div class="diff-col-hd">✗ BEFORE</div>
+          <div class="diff-code">${esc(d.original || '')}</div>
+        </div>
+        <div class="diff-col new">
+          <div class="diff-col-hd">✓ AFTER</div>
+          <div class="diff-code">${esc(d.improved || '')}</div>
+        </div>
+      </div>
+      <div class="diff-reason">💡 ${esc(d.reason || '')}</div>
+      <div class="diff-actions">
+        <button class="mini-btn" onclick="copyText(${JSON.stringify(d.improved || '')})">⊕ COPY IMPROVED</button>
+      </div>`;
+    list.appendChild(el);
+  });
+}
+
+// ── RENDER QUIZ ───────────────────────────────────────────────────────────────
+function renderQuiz(questions) {
+  const list = document.getElementById('quiz-list');
+  list.innerHTML = '';
+  if (!questions.length) {
+    list.innerHTML = '<div class="empty"><div class="empty-icon">?</div><p>NO QUIZ GENERATED</p></div>';
+    return;
+  }
+  questions.forEach((q, qi) => {
+    const wrap = document.createElement('div');
+    wrap.innerHTML = `
+      <div class="quiz-q">Q${qi + 1}: ${esc(q.q || '')}</div>
+      <div class="quiz-opts" id="qopts-${qi}">
+        ${(q.opts || []).map((o, oi) =>
+          `<button class="quiz-opt" onclick="checkAnswer(${qi},${oi},${q.ans || 0})">${esc(o)}</button>`
+        ).join('')}
+      </div>
+      <div class="quiz-fb" id="qfb-${qi}" style="display:none"></div>`;
+    list.appendChild(wrap);
+  });
+}
+
+function checkAnswer(qi, selected, correct) {
+  document.querySelectorAll(`#qopts-${qi} .quiz-opt`).forEach((btn, i) => {
+    btn.disabled = true;
+    if (i === correct) btn.classList.add('correct');
+    if (i === selected && selected !== correct) btn.classList.add('wrong');
+  });
+  const fb = document.getElementById('qfb-' + qi);
+  fb.style.display = 'block';
+  if (selected === correct) {
+    fb.className = 'quiz-fb pass';
+    fb.textContent = '✓ CORRECT — Well decoded!';
+  } else {
+    fb.className = 'quiz-fb fail';
+    fb.textContent = '✗ INCORRECT — See highlighted answer.';
+  }
+}
+
+// ── HISTORY ───────────────────────────────────────────────────────────────────
+function addHistory(code, lang, summary) {
+  S.history.unshift({ code, lang, summary, time: new Date().toLocaleTimeString() });
+  if (S.history.length > 8) S.history.pop();
+  const list = document.getElementById('hist-list');
+  list.innerHTML = '';
+  S.history.forEach(h => {
+    const d = document.createElement('div');
+    d.className = 'hist-item';
+    d.onclick = () => { document.getElementById('code-input').value = h.code; switchTab('explain'); };
+    d.innerHTML = `
+      <div class="hist-lang">${esc(h.lang).toUpperCase()}</div>
+      <div class="hist-summary">${esc(h.summary || h.code.slice(0, 55))}</div>
+      <div class="hist-time">${h.time}</div>`;
+    list.appendChild(d);
+  });
+}
+
+// ── CHAT ──────────────────────────────────────────────────────────────────────
+async function doChat() {
+  const inp = document.getElementById('chat-input');
+  const msg = inp.value.trim();
+  if (!msg) { showToast('Type a question first', 'amber'); return; }
+  if (!S.data) { showToast('Decode code first', 'amber'); return; }
+  inp.value = '';
+  addMsg('u', msg);
+
+  try {
+    const res = await fetch(`${API}/api/chat`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        code: S.code,
+        language: S.lang,
+        summary: S.data?.summary || '',
+        question: msg
+      })
+    });
+    const json = await res.json();
+    if (!res.ok) throw new Error(json.error || 'Server error');
+    addMsg('a', json.answer || 'No answer returned.');
+  } catch (e) {
+    addMsg('a', 'Error: ' + e.message);
+  }
+}
+
+function askFix(desc) {
+  document.getElementById('chat-input').value = 'How do I fix: ' + desc;
+  document.getElementById('chat-input').focus();
+  showToast('Question pre-filled — hit Send!', 'green');
+}
+
+function addMsg(role, text) {
+  const area = document.getElementById('chat-msgs');
+  const d = document.createElement('div');
+  d.className = 'msg ' + role;
+  d.textContent = text;
+  area.appendChild(d);
+  area.scrollTop = area.scrollHeight;
+}
+
+// ── FILE UPLOAD ───────────────────────────────────────────────────────────────
+function loadFile(e) {
+  const f = e.target.files[0];
+  if (!f) return;
+  const reader = new FileReader();
+  reader.onload = ev => document.getElementById('code-input').value = ev.target.result;
+  reader.readAsText(f);
+  e.target.value = '';
+  showToast('File loaded!', 'green');
+}
+
+// ── EXPORT ────────────────────────────────────────────────────────────────────
+function exportReport() {
+  if (!S.data) return;
+  const blocks = (S.data.blocks || []).map(b => `
+    <div style="border:1px solid #00ff4130;margin-bottom:12px;padding:12px;background:#00ff4108">
+      <div style="margin-bottom:6px">
+        <span style="color:#00ff4180;font-size:11px">#${b.id}</span>
+        <span style="margin-left:6px;font-size:11px;padding:1px 6px;background:#00ff4120;color:#00ff41;border:1px solid #00ff4130">${(b.type||'').toUpperCase()}</span>
+        ${b.is_bug ? '<span style="margin-left:4px;font-size:11px;padding:1px 6px;background:#ff000020;color:#ff5555;border:1px solid #ff000030">BUG</span>' : ''}
+      </div>
+      <pre style="font-size:11px;color:#00ff4180;background:#00ff4108;padding:6px;margin-bottom:7px;white-space:pre-wrap;overflow-x:auto">${esc(b.code||'')}</pre>
+      <div style="font-size:13px;color:#aaffcc">${esc(b.explanation||'')}</div>
+      ${b.is_bug && b.bug_desc ? `<div style="color:#ff7777;font-size:12px;margin-top:5px">⚠ ${esc(b.bug_desc)}</div>` : ''}
+    </div>`).join('');
+
+  const diffs = (S.data.diffs || []).map(d => `
+    <div style="border:1px solid #ffcc0030;margin-bottom:12px;padding:12px">
+      <div style="color:#ffcc00;font-size:11px;margin-bottom:8px">↑ ${esc(d.title||'')}</div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px">
+        <div><div style="color:#ff6666;font-size:10px;margin-bottom:4px">BEFORE</div>
+          <pre style="font-size:11px;color:#ff888888;text-decoration:line-through;white-space:pre-wrap">${esc(d.original||'')}</pre></div>
+        <div><div style="color:#00ff41;font-size:10px;margin-bottom:4px">AFTER</div>
+          <pre style="font-size:11px;color:#aaffcc;white-space:pre-wrap">${esc(d.improved||'')}</pre></div>
+      </div>
+      <div style="color:#00ff4170;font-size:11px;margin-top:7px">${esc(d.reason||'')}</div>
+    </div>`).join('');
+
+  const html = `<!DOCTYPE html><html><head><meta charset="utf-8"><title>DecodAI Report</title>
+<style>@import url('https://fonts.googleapis.com/css2?family=Share+Tech+Mono&family=Orbitron:wght@700;900&display=swap');
+body{background:#020d05;color:#00ff41;font-family:'Share Tech Mono',monospace;padding:28px;max-width:860px;margin:0 auto}
+h1{font-family:'Orbitron',monospace;font-size:22px;letter-spacing:4px;margin-bottom:4px}
+h1 em{color:#00cc33;font-style:normal}
+h2{font-family:'Orbitron',monospace;font-size:13px;letter-spacing:2px;color:#00ff4180;margin:20px 0 10px;border-bottom:1px solid #00ff4120;padding-bottom:6px}
+pre{margin:0}</style></head><body>
+<h1>DECOD<em>AI</em> v3 REPORT</h1>
+<p style="font-size:11px;color:#00ff4150;margin-bottom:4px">Generated: ${new Date().toLocaleString()}</p>
+<p style="font-size:12px;color:#00ff4170;margin-bottom:4px">Language: ${esc(S.lang)}</p>
+<p style="font-size:12px;color:#aaffcc;margin-bottom:18px">${esc(S.data.summary||'')}</p>
+<div style="display:flex;gap:14px;flex-wrap:wrap;margin-bottom:18px">
+  <span style="font-size:11px;padding:3px 9px;border:1px solid #00ff4130">COMPLEXITY: ${esc(S.data.complexity||'-')}</span>
+  <span style="font-size:11px;padding:3px 9px;border:1px solid #ff444430;color:#ff5555">BUGS: ${S.data.bug_count||0}</span>
+</div>
+<h2>BLOCK ANALYSIS</h2>${blocks}
+${diffs ? `<h2>REFACTOR DIFF</h2>${diffs}` : ''}
+<p style="font-size:10px;color:#00ff4130;margin-top:22px;border-top:1px solid #00ff4115;padding-top:10px">DecodAI v3 — Powered by Claude AI</p>
+</body></html>`;
+
+  const blob = new Blob([html], { type: 'text/html' });
+  const url  = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url; a.download = 'DecodAI_Report.html';
+  document.body.appendChild(a); a.click();
+  document.body.removeChild(a);
+  URL.revokeObjectURL(url);
+  showToast('Report downloaded!', 'green');
+}
+
+// ── SHARE ─────────────────────────────────────────────────────────────────────
+function openShare() {
+  const id = Math.random().toString(36).slice(2, 10).toUpperCase();
+  document.getElementById('share-url').value = `https://decodai.app/s/${id}`;
+  document.getElementById('share-modal').classList.add('show');
+}
+
+function copyShareUrl() {
+  navigator.clipboard.writeText(document.getElementById('share-url').value)
+    .then(() => { document.getElementById('share-modal').classList.remove('show'); showToast('Link copied!', 'green'); });
+}
+
+// ── COPY ──────────────────────────────────────────────────────────────────────
+function copyExplanation() {
+  if (!S.data) return;
+  const txt = (S.data.blocks || []).map(b => `[${(b.type||'').toUpperCase()}] ${b.code}\n  -> ${b.explanation}`).join('\n\n');
+  copyText('DECODAI EXPLANATION\n' + '='.repeat(40) + '\n\n' + txt);
+}
+
+function copyText(t) {
+  navigator.clipboard.writeText(t).then(() => showToast('Copied!', 'green'));
+}
+
+// ── CLEAR ─────────────────────────────────────────────────────────────────────
+function clearAll() {
+  document.getElementById('code-input').value = '';
+  document.getElementById('blocks-area').innerHTML = '<div class="empty"><div class="empty-icon">⌨</div><p>PASTE CODE &amp; HIT DECODE</p><small>SUPPORTS ALL MAJOR LANGUAGES</small></div>';
+  document.getElementById('diff-list').innerHTML   = '<div class="empty"><div class="empty-icon">⬡</div><p>DECODE CODE FIRST</p></div>';
+  document.getElementById('quiz-list').innerHTML   = '<div class="empty"><div class="empty-icon">?</div><p>DECODE CODE FIRST</p></div>';
+  document.getElementById('stats-bar').style.display = 'none';
+  document.getElementById('lang-label').textContent = 'AUTO DETECT';
+  document.getElementById('lang-badge').textContent = 'LANG: AUTO';
+  document.getElementById('export-btn').disabled = true;
+  document.getElementById('copy-btn').disabled   = true;
+  document.getElementById('share-btn').disabled  = true;
+  S.data = null; S.code = ''; S.lang = 'Unknown';
+}
+
+// ── TOAST ─────────────────────────────────────────────────────────────────────
+function showToast(msg, type = 'green') {
+  const wrap = document.getElementById('toast-wrap');
+  const t = document.createElement('div');
+  t.className = `toast ${type}`;
+  t.textContent = msg;
+  wrap.appendChild(t);
+  requestAnimationFrame(() => requestAnimationFrame(() => t.classList.add('show')));
+  setTimeout(() => { t.classList.remove('show'); setTimeout(() => t.remove(), 300); }, 2200);
+}
+
+// ── UTILS ─────────────────────────────────────────────────────────────────────
+function esc(s) {
+  return String(s || '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+}
+</script>
+</body>
+</html>
